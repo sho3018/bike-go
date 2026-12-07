@@ -366,6 +366,23 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { post });
     }
 
+// 投稿を削除する（自分の投稿だけ）
+if (req.method === 'DELETE' && p.startsWith('/api/posts/')) {
+  const user = authUser(req);
+  if (!user) return sendJson(res, 401, { error: 'ログインしてください' });
+  const postId = decodeURIComponent(p.slice('/api/posts/'.length));
+  const i = data.posts.findIndex((x) => x.id === postId);
+  if (i === -1) return sendJson(res, 404, { error: '投稿が見つかりません' });
+  if (data.posts[i].authorUid !== user.uid) return sendJson(res, 403, { error: '自分の投稿だけ削除できます' });
+  data.posts.splice(i, 1);
+  if (USE_FIRESTORE) {
+    await db.collection('posts').doc(postId).delete();
+  } else {
+    saveToFile();
+  }
+  return sendJson(res, 200, { ok: true });
+}
+
     // ヤエー / ブックマーク / コメント（/api/posts/xxx/yyy の形）
     const m = p.match(/^\/api\/posts\/([^/]+)\/(yaee|bookmark|comments)$/);
     if (m) {
