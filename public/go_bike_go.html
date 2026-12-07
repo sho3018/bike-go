@@ -960,6 +960,7 @@
         
         const isYaee = post.yaeeUsers.includes(STATE.currentUser?.uid);
         const isBookmarked = post.bookmarks.includes(STATE.currentUser?.uid);
+        const isMine = STATE.currentUser && post.authorUid === STATE.currentUser.uid;
 
         const spotHtml = post.spotName ? `<span class="bg-brand-500/20 text-brand-400 px-2 py-0.5 rounded text-[10px]"><i class="fa-solid fa-location-dot mr-1"></i>${post.spotName}</span>` : '';
         const imgHtml = post.imageUrl ? `<div class="mt-3 rounded-lg overflow-hidden border border-slate-700 max-h-64 cursor-pointer hover:opacity-90 transition-opacity" onclick="window.openImageModal('${post.imageUrl}')"><img src="${post.imageUrl}" class="w-full h-full object-cover"></div>` : '';
@@ -1013,7 +1014,9 @@
               </button>
             </div>
             
-            <button onclick="window.toggleBookmark('${post.id}')" class="w-8 h-8 rounded-full flex items-center justify-center text-sm transition-colors ${isBookmarked ? 'text-amber-400 bg-amber-400/10' : 'text-slate-500 hover:bg-slate-800 hover:text-slate-300'}">
+            ${isMine ? `<button onclick="window.deletePost('${post.id}')" title="投稿を削除" class="w-8 h-8 rounded-full flex items-center justify-center text-sm text-slate-500 hover:bg-red-500/10 hover:text-red-400 transition-colors">
+  <i class="fa-regular fa-trash-can"></i>
+</button>` : ''}<button onclick="window.toggleBookmark('${post.id}')" class="w-8 h-8 rounded-full flex items-center justify-center text-sm transition-colors ${isBookmarked ? 'text-amber-400 bg-amber-400/10' : 'text-slate-500 hover:bg-slate-800 hover:text-slate-300'}">
               <i class="${isBookmarked ? 'fa-solid' : 'fa-regular'} fa-bookmark"></i>
             </button>
           </div>
@@ -1052,7 +1055,16 @@
       } catch (err) { window.showToast(err.message, 'error'); }
     };
 
-    window.toggleComments = (postId) => {
+    window.deletePost = async (postId) => {
+  if(!STATE.currentUser) return;
+  if(!confirm('この投稿を削除しますか？元に戻せません。')) return;
+  try {
+    await API.call('/api/posts/' + postId, { method: 'DELETE' });
+    STATE.posts = STATE.posts.filter(p => p.id !== postId);
+    window.renderPosts();
+    window.showToast('投稿を削除しました', 'info');
+  } catch (err) { window.showToast(err.message, 'error'); }
+};window.toggleComments = (postId) => {
       const el = document.getElementById(`comments_${postId}`);
       if(el.classList.contains('hidden')) {
         el.classList.remove('hidden');
